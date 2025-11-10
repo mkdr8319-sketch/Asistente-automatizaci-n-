@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Automatizador de Tareas de Datos con IA</title>
+    <!-- Carga de Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configuración de la fuente Inter -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f7f7;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 16px;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+
+    <div id="app-container" class="w-full max-w-lg bg-white shadow-xl rounded-2xl p-6 md:p-8">
+        <header class="mb-6 border-b pb-4">
+            <h1 class="text-3xl font-extrabold text-teal-700">⚙️ Automatizador de Tareas IA</h1>
+            <p class="mt-1 text-gray-600">Procesa lotes de datos con una sola instrucción usando Gemini.</p>
+        </header>
+
+        <!-- Formulario de Entrada -->
+        <div class="space-y-4">
+            <div class="relative">
+                <label for="automationInstruction" class="block text-sm font-medium text-gray-700 mb-1">Instrucción de Automatización</label>
+                <input type="text" id="automationInstruction" value="Traduce cada nombre a inglés y añade su longitud." placeholder="Ej: Traduce cada email al inglés y añade la palabra 'PROCESADO'" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-teal-500 focus:border-teal-500 transition duration-150">
+            </div>
+
+            <div class="relative">
+                <label for="dataList" class="block text-sm font-medium text-gray-700 mb-1">Lista de Datos (Un elemento por línea)</label>
+                <textarea id="dataList" rows="8" placeholder="Ejemplo:&#10;Juan Pérez&#10;María López&#10;Carlos García&#10;Sofía Rodríguez" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-teal-500 focus:border-teal-500 transition duration-150">Juan Pérez
+María López
+Carlos García
+Sofía Rodríguez</textarea>
+            </div>
+
+            <button id="automateBtn" class="w-full bg-teal-600 text-white font-bold py-3 rounded-xl shadow-lg hover:bg-teal-700 transition duration-300 ease-in-out transform hover:scale-[1.01] flex items-center justify-center disabled:bg-gray-400">
+                <svg id="spinner" class="animate-spin -ml-1 mr-3 h-5 w-5 text-white hidden" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Ejecutar Automatización
+            </button>
+        </div>
+
+        <!-- Área de Resultado -->
+        <div id="resultContainer" class="mt-8 pt-6 border-t border-gray-200 hidden">
+            <h2 class="text-xl font-semibold text-gray-800 mb-4 flex items-center">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="w-6 h-6 text-green-500 mr-2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h3m-3 0h3m-3 0h3M7.5 7.5a.75.75 0 0 0 0-1.5H5.25A2.25 2.25 0 0 0 3 8.25v10.5A2.25 2.25 0 0 0 5.25 21h10.5A2.25 2.25 0 0 0 18 18.75V10.5M8.25 7.5V5.25C8.25 4.018 9.268 3 10.5 3h1.5c1.232 0 2.25 1.018 2.25 2.25v2.25M18 12.75V9.75c0-.986-.8-1.75-1.75-1.75H13.5a1.75 1.75 0 0 0-1.75 1.75v3.75c0 .986.8 1.75 1.75 1.75h2.75c.986 0 1.75-.8 1.75-1.75Z" />
+                </svg>
+                Resultado Automatizado:
+            </h2>
+            <div id="resultOutput" class="p-4 bg-gray-50 border border-gray-200 rounded-lg whitespace-pre-wrap text-gray-800 leading-relaxed min-h-[100px]">
+                <!-- Contenido del resultado irá aquí -->
+            </div>
+            
+            <div class="mt-4 flex justify-between items-center">
+                <button id="copyBtn" class="text-sm text-teal-600 hover:text-teal-800 font-medium">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" class="w-4 h-4 inline-block mr-1">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 17.25v-2.148A1.5 1.5 0 0 1 17.25 14v-.525M15.75 17.25h-2.25a1.5 1.5 0 0 0-1.5 1.5V21H5.25A2.25 2.25 0 0 1 3 18.75V8.25A2.25 2.25 0 0 1 5.25 6H13.5m-3.75 0V3.75A1.5 1.5 0 0 1 12 2.25h1.5V.75A.75.75 0 0 1 14.25 0h1.5a.75.75 0 0 1 .75.75V2.25h1.5A1.5 1.5 0 0 1 18 3.75v2.25m-3.75 0h3.75" />
+                    </svg>
+                    Copiar
+                </button>
+                <span id="copyMessage" class="text-sm text-green-600 opacity-0 transition-opacity duration-300">¡Copiado!</span>
+            </div>
+        </div>
+        
+        <!-- Modal de Error Personalizado -->
+        <div id="errorModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center p-4 z-50">
+            <div class="bg-white rounded-xl shadow-2xl p-6 w-full max-w-sm transform transition-all">
+                <h3 class="text-xl font-bold text-red-600 mb-3">⚠️ Error de Automatización</h3>
+                <p id="errorMessage" class="text-gray-700 text-sm mb-4">No se pudo completar la solicitud. Asegúrate de que los campos no estén vacíos e inténtalo de nuevo.</p>
+                <button onclick="document.getElementById('errorModal').classList.add('hidden')" class="w-full bg-red-600 text-white font-semibold py-2 rounded-lg hover:bg-red-700 transition">Cerrar</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script type="module">
+        // Variables globales obligatorias (no utilizadas en este ejemplo, pero necesarias)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : {};
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+        
+        // --- Constantes y Configuración de la API ---
+        const MODEL_NAME = 'gemini-2.5-flash-preview-09-2025';
+        const apiKey = ""; // La clave se proporciona automáticamente por el entorno Canvas
+        const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent?key=${apiKey}`;
+
+        // --- Elementos del DOM ---
+        const automationInstructionInput = document.getElementById('automationInstruction');
+        const dataListInput = document.getElementById('dataList');
+        const automateBtn = document.getElementById('automateBtn');
+        const spinner = document.getElementById('spinner');
+        const resultContainer = document.getElementById('resultContainer');
+        const resultOutput = document.getElementById('resultOutput');
+        const copyBtn = document.getElementById('copyBtn');
+        const copyMessage = document.getElementById('copyMessage');
+        const errorModal = document.getElementById('errorModal');
+        const errorMessageDisplay = document.getElementById('errorMessage');
+
+        // --- Funciones Auxiliares ---
+
+        // Muestra el modal de error con un mensaje específico
+        const showError = (message) => {
+            errorMessageDisplay.textContent = message;
+            errorModal.classList.remove('hidden');
+            errorModal.classList.add('flex');
+        };
+
+        // Función de retraso para el backoff exponencial
+        const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+        // Función para manejar la llamada a la API con reintentos
+        async function fetchWithRetry(url, options, retries = 3) {
+            for (let i = 0; i < retries; i++) {
+                try {
+                    const response = await fetch(url, options);
+                    if (response.status === 429) { 
+                        if (i < retries - 1) {
+                            const waitTime = Math.pow(2, i) * 1000; 
+                            await delay(waitTime);
+                            continue;
+                        }
+                    }
+                    if (!response.ok) {
+                        let errorDetail = response.statusText;
+                        try {
+                            const errorJson = await response.json();
+                            errorDetail = errorJson.error?.message || errorDetail;
+                        } catch (e) {}
+                        throw new Error(`Error de la API: ${response.status} - ${errorDetail}`);
+                    }
+                    return response;
+                } catch (error) {
+                    console.error("Error en fetch (intento " + (i + 1) + "):", error.message);
+                    if (i === retries - 1) throw error;
+                    const waitTime = Math.pow(2, i) * 1000;
+                    await delay(waitTime);
+                }
+            }
+        }
+        
+        // --- Lógica Principal de la Aplicación ---
+
+        // Función para ejecutar la automatización
+        const executeAutomation = async () => {
+            const instruction = automationInstructionInput.value.trim();
+            const data = dataListInput.value.trim();
+
+            if (!instruction || !data) {
+                showError("Por favor, ingresa una Instrucción y la Lista de Datos a procesar.");
+                return;
+            }
+
+            // Ocultar resultados y mostrar spinner
+            resultContainer.classList.add('hidden');
+            automateBtn.disabled = true;
+            automateBtn.textContent = 'Ejecutando...';
+            spinner.classList.remove('hidden');
+
+            const systemPrompt = `Eres un asistente de automatización de datos altamente eficiente y preciso. Tu única tarea es procesar la lista de datos proporcionada por el usuario siguiendo estrictamente su instrucción. Debes devolver la lista procesada, con un elemento por línea, sin ninguna explicación ni texto introductorio, solo el resultado.`;
+
+            const userQuery = `Instrucción: ${instruction}. Lista de datos a procesar:\n${data}`;
+
+            const payload = {
+                contents: [{ parts: [{ text: userQuery }] }],
+                // No necesitamos grounding para esta tarea de procesamiento de texto
+                systemInstruction: {
+                    parts: [{ text: systemPrompt }]
+                },
+            };
+
+            const options = {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            };
+
+            try {
+                const response = await fetchWithRetry(apiUrl, options);
+                const result = await response.json();
+
+                const candidate = result.candidates?.[0];
+
+                if (!candidate || !candidate.content?.parts?.[0]?.text) {
+                    throw new Error("Respuesta de la IA incompleta o inválida.");
+                }
+
+                const text = candidate.content.parts[0].text;
+                
+                // Mostrar el resultado
+                resultOutput.textContent = text;
+                resultContainer.classList.remove('hidden');
+
+
+            } catch (error) {
+                console.error("Error al ejecutar la automatización:", error);
+                showError("Ocurrió un error al comunicarse con la IA. Mensaje: " + error.message);
+            } finally {
+                // Ocultar spinner y restaurar botón
+                automateBtn.disabled = false;
+                automateBtn.textContent = 'Ejecutar Automatización';
+                spinner.classList.add('hidden');
+            }
+        };
+        
+        // --- Manejo de Eventos ---
+        automateBtn.addEventListener('click', executeAutomation);
+
+        // Función para copiar al portapapeles (compatible con iframe)
+        copyBtn.addEventListener('click', () => {
+            const textToCopy = resultOutput.textContent;
+            
+            const textArea = document.createElement("textarea");
+            textArea.value = textToCopy;
+            textArea.style.position = "fixed";
+            textArea.style.left = "-9999px";
+            document.body.appendChild(textArea);
+            textArea.focus();
+            textArea.select();
+            
+            try {
+                const successful = document.execCommand('copy');
+                if (successful) {
+                    // Mostrar mensaje de éxito temporalmente
+                    copyMessage.classList.remove('opacity-0');
+                    setTimeout(() => {
+                        copyMessage.classList.add('opacity-0');
+                    }, 2000);
+                } else {
+                    showError("La copia falló. Por favor, selecciona y copia el texto manualmente.");
+                }
+            } catch (err) {
+                console.error('Error al intentar copiar: ', err);
+                showError("La copia falló debido a un error del navegador.");
+            }
+            
+            document.body.removeChild(textArea);
+        });
+
+    </script>
+</body>
+</html>
